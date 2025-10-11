@@ -1,5 +1,6 @@
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Material } from '../types';
+import { useState, useEffect } from 'react';
 
 interface TableStageProps {
   materials: Material[];
@@ -8,6 +9,17 @@ interface TableStageProps {
 }
 
 export default function TableStage({ materials, onStartRace, onBack }: TableStageProps) {
+  const [selectedMaterial, setSelectedMaterial] = useState<Material | null>(null);
+
+  useEffect(() => {
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSelectedMaterial(null);
+      }
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, []);
   return (
     <div className="flex flex-col items-center justify-center h-full px-4 py-8 relative z-10">
       <motion.div
@@ -69,7 +81,8 @@ export default function TableStage({ materials, onStartRace, onBack }: TableStag
                     initial={{ x: -50, opacity: 0 }}
                     animate={{ x: 0, opacity: 1 }}
                     transition={{ delay: 0.3 + index * 0.1 }}
-                    className="border-b border-[#2d3a5a] hover:bg-[#1e2740] transition-colors group"
+                    className="border-b border-[#2d3a5a] hover:bg-[#1e2740] transition-colors group cursor-pointer"
+                    onClick={() => setSelectedMaterial(material)}
                   >
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
@@ -142,6 +155,87 @@ export default function TableStage({ materials, onStartRace, onBack }: TableStag
           </div>
         </motion.div>
       </motion.div>
+
+      {/* Material Details Popup */}
+      <AnimatePresence>
+        {selectedMaterial && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50"
+            onClick={() => setSelectedMaterial(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.8, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.8, opacity: 0 }}
+              transition={{ type: 'spring', damping: 20 }}
+              className="relative bg-[#151b2d] border-2 border-[#00ff88] p-8 max-w-lg w-full mx-4"
+              style={{ clipPath: 'polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px))' }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Corner Decorations */}
+              <div className="absolute top-0 right-0 w-5 h-5 border-t-2 border-r-2 border-[#00ff88]"></div>
+              <div className="absolute bottom-0 left-0 w-5 h-5 border-b-2 border-l-2 border-[#00ff88]"></div>
+
+              {/* Header */}
+              <div className="flex items-center justify-between mb-6">
+                <div>
+                  <div className="text-xs text-[#00d4ff] font-mono tracking-widest mb-1">MATERIAL ANALYSIS</div>
+                  <h3 className="text-2xl font-bold text-[#e0e7ff] sci-text tracking-wider">{selectedMaterial.name}</h3>
+                </div>
+                <button
+                  onClick={() => setSelectedMaterial(null)}
+                  className="text-[#8b93b0] hover:text-[#00ff88] transition-colors text-2xl leading-none"
+                >
+                  ×
+                </button>
+              </div>
+
+              {/* Color Display */}
+              <div className="mb-6">
+                <div className="text-xs text-[#8b93b0] font-mono mb-2">VISUAL MARKER</div>
+                <div className="flex items-center gap-4">
+                  <div
+                    className="w-16 h-16 border-2 border-[#00ff88] relative"
+                    style={{ 
+                      backgroundColor: selectedMaterial.color,
+                      clipPath: 'polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px))'
+                    }}
+                  >
+                    <div className="absolute inset-0 bg-gradient-to-br from-white/20 to-transparent"></div>
+                  </div>
+                  <div>
+                    <div className="text-[#e0e7ff] font-mono">{selectedMaterial.color}</div>
+                    <div className="text-sm text-[#8b93b0]">Performance: {selectedMaterial.score}</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Physical Properties */}
+              <div className="border-t border-[#2d3a5a] pt-4">
+                <div className="text-xs text-[#00d4ff] font-mono tracking-widest mb-4">PHYSICAL PROPERTIES</div>
+                <div className="space-y-3 font-mono text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-[#8b93b0]">Density:</span>
+                    <span className="text-[#e0e7ff]">0.9 g/cm³</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[#8b93b0]">Thermal Conductivity:</span>
+                    <span className="text-[#e0e7ff]">2.5 W/(m·K)</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* ESC hint */}
+              <div className="mt-6 text-center text-xs text-[#8b93b0] font-mono">
+                Press <span className="text-[#00ff88]">ESC</span> to close
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
