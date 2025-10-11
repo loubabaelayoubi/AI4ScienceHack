@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { Physics } from '@react-three/cannon';
 import { Material, LeaderboardEntry } from '../types';
 import RaceScene from './RaceScene';
 import Leaderboard from './Leaderboard';
@@ -27,19 +26,11 @@ export default function RaceStage({ materials, onBack }: RaceStageProps) {
         camera={{ position: [0, 8, 15], fov: 70 }}
         className="bg-gradient-to-b from-[#0a0e1a] to-[#151b2d]"
       >
-        <Physics
-          gravity={[0, -25, 0]}
-          defaultContactMaterial={{
-            friction: 0.1,
-            restitution: 0.3,
-          }}
-        >
-          <RaceScene
-            materials={materials}
-            onWinner={handleWinner}
-            onLeaderboardUpdate={setLeaderboard}
-          />
-        </Physics>
+        <RaceScene
+          materials={materials}
+          onWinner={handleWinner}
+          onLeaderboardUpdate={setLeaderboard}
+        />
       </Canvas>
 
       {/* UI Overlays */}

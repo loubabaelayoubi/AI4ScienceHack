@@ -11,28 +11,53 @@ interface RaceSceneProps {
   onLeaderboardUpdate: (entries: LeaderboardEntry[]) => void;
 }
 
+// Race duration: 20 seconds
+const RACE_DURATION = 20;
+
 export default function RaceScene({
   materials,
   onWinner,
   onLeaderboardUpdate,
 }: RaceSceneProps) {
-  const marbleRefs = useRef<Map<string, any>>(new Map());
+  const marblePositions = useRef<Map<string, [number, number, number]>>(new Map());
   const [winner, setWinner] = useState<string | null>(null);
   const [countdown, setCountdown] = useState<number>(3);
   const [raceStarted, setRaceStarted] = useState(false);
+  const [startTime, setStartTime] = useState(0);
   const { camera } = useThree();
-  
-  const cameraAngleRef = useRef(0);
-  const lastCameraSwitchRef = useRef(0);
 
   const laneWidth = 3;
   const laneSpacing = 0.5;
-  const totalWidth = (laneWidth + laneSpacing) * 6;
+  const numLanes = 5;
+  const totalWidth = (laneWidth + laneSpacing) * numLanes;
 
   const getLaneXPosition = (laneIndex: number) => {
     const startX = -(totalWidth / 2) + (laneWidth / 2);
     return startX + laneIndex * (laneWidth + laneSpacing);
   };
+
+  // Calculate speed for each marble
+  // Each marble gets a slightly different speed based on performance score + randomness
+  const marbleSpeeds = useRef<Map<string, number>>(new Map());
+  
+  useEffect(() => {
+    materials.slice(0, 5).forEach((material) => {
+      // Base speed to complete track in 20 seconds
+      const baseSpeed = TRACK_LENGTH / RACE_DURATION; // 5 units/second
+      
+      // Add variation based on performance score (70-90 range)
+      const normalizedScore = (material.score - 70) / 20; // 0 to 1
+      
+      // Add randomness ±15%
+      const randomFactor = 0.85 + Math.random() * 0.3;
+      
+      // Final speed varies by ±20% from base
+      const speedVariation = 0.8 + (normalizedScore * 0.4);
+      const finalSpeed = baseSpeed * speedVariation * randomFactor;
+      
+      marbleSpeeds.current.set(material.name, finalSpeed);
+    });
+  }, [materials]);
 
   // Countdown timer
   useEffect(() => {
@@ -50,111 +75,71 @@ export default function RaceScene({
     }
   }, [countdown, raceStarted]);
 
+  // Set start time when race begins
+  useFrame((state) => {
+    if (raceStarted && startTime === 0) {
+      setStartTime(state.clock.elapsedTime);
+    }
+  });
+
   const checkWinner = (name: string, position: [number, number, number]) => {
-    if (!winner && raceStarted && position[2] < -TRACK_LENGTH + 20) {
+    marblePositions.current.set(name, position);
+    
+    if (!winner && raceStarted && position[2] <= -TRACK_LENGTH) {
       setWinner(name);
       onWinner(name);
       console.log(`🏆 WINNER: ${name}`);
     }
   };
 
-  // Update leaderboard and cinematic camera
-  useFrame((state) => {
+  // Update leaderboard and camera
+  useFrame(() => {
     if (winner) return;
 
     // Update leaderboard based on Z position (who's furthest)
     const entries: LeaderboardEntry[] = [];
-    marbleRefs.current.forEach((ref, name) => {
-      if (ref.position) {
-        const speed = Math.sqrt(
-          ref.velocity[0] ** 2 + ref.velocity[1] ** 2 + ref.velocity[2] ** 2
-        );
-        const material = materials.find((m) => m.name === name);
-        const distance = Math.abs(ref.position[2]);
-        entries.push({
-          name,
-          position: distance,
-          speed,
-          color: material?.color || '#ffffff',
-        });
-      }
+    marblePositions.current.forEach((pos, name) => {
+      const material = materials.find((m) => m.name === name);
+      const distance = Math.abs(pos[2] - 5); // Distance from start
+      const speed = marbleSpeeds.current.get(name) || 0;
+      
+      entries.push({
+        name,
+        position: distance,
+        speed,
+        color: material?.color || '#ffffff',
+      });
     });
+    
     entries.sort((a, b) => b.position - a.position);
     entries.forEach((entry, index) => {
       entry.position = index + 1;
     });
-    onLeaderboardUpdate(entries.slice(0, 6));
+    onLeaderboardUpdate(entries);
 
     if (!raceStarted) {
-      // Pre-race: Show all marbles at start line and keep stable camera
+      // Pre-race: Show all marbles at start line
       camera.position.x = 0;
-      camera.position.y = 10;
-      camera.position.z = 18;
-      camera.lookAt(0, 0, -5);
+      camera.position.y = 8;
+      camera.position.z = 15;
+      camera.lookAt(0, 0, 0);
       return;
     }
 
-    // Get leader position for camera following
+    // Follow the race with a smooth camera
     const leader = entries[0];
-    const leaderRef = leader ? marbleRefs.current.get(leader.name) : null;
+    const leaderPos = leader ? marblePositions.current.get(leader.name) : null;
     
-    if (!leaderRef?.position) return;
-
-    const leaderPos = leaderRef.position;
-    const centerX = 0; // Center of all lanes
-    const centerY = leaderPos[1];
-    const centerZ = leaderPos[2];
-
-    // Switch camera angle every 5 seconds
-    const elapsed = state.clock.elapsedTime;
-    if (elapsed - lastCameraSwitchRef.current > 5) {
-      cameraAngleRef.current = (cameraAngleRef.current + 1) % 3;
-      lastCameraSwitchRef.current = elapsed;
-    }
-
-    let targetX = centerX;
-    let targetY = centerY + 12;
-    let targetZ = centerZ + 20;
-    let lookAtX = centerX;
-    let lookAtY = centerY;
-    let lookAtZ = centerZ - 10;
-
-    // Different camera angles
-    switch (cameraAngleRef.current) {
-      case 0: // Bird's eye view (main)
-        targetX = centerX;
-        targetY = centerY + 15;
-        targetZ = centerZ + 12;
-        lookAtX = centerX;
-        lookAtY = centerY;
-        lookAtZ = centerZ - 15;
-        break;
+    if (leaderPos) {
+      const targetZ = leaderPos[2] + 15;
+      const targetY = 8;
       
-      case 1: // Side angle
-        targetX = centerX + 18;
-        targetY = centerY + 8;
-        targetZ = centerZ + 5;
-        lookAtX = centerX;
-        lookAtY = centerY;
-        lookAtZ = centerZ - 10;
-        break;
+      // Smooth camera movement
+      camera.position.y += (targetY - camera.position.y) * 0.05;
+      camera.position.z += (targetZ - camera.position.z) * 0.05;
       
-      case 2: // Low angle (dramatic)
-        targetX = centerX - 12;
-        targetY = centerY + 5;
-        targetZ = centerZ + 18;
-        lookAtX = centerX;
-        lookAtY = centerY + 2;
-        lookAtZ = centerZ - 20;
-        break;
+      camera.lookAt(0, 0, leaderPos[2] - 10);
     }
-
-    // Smooth camera movement
-    camera.position.x += (targetX - camera.position.x) * 0.05;
-    camera.position.y += (targetY - camera.position.y) * 0.05;
-    camera.position.z += (targetZ - camera.position.z) * 0.05;
-
-    camera.lookAt(lookAtX, lookAtY, lookAtZ);
   });
 
   return (
@@ -172,26 +157,26 @@ export default function RaceScene({
       {/* Track */}
       <Track />
 
-      {/* 6 Marbles in their lanes */}
-      {materials.slice(0, 6).map((material, index) => (
+      {/* 5 Marbles in their lanes */}
+      {materials.slice(0, 5).map((material, index) => (
         <Marble
           key={material.name}
           name={material.name}
           color={material.color}
           laneIndex={index}
           laneXPosition={getLaneXPosition(index)}
-          performanceScore={material.score}
-          onRef={(ref) => marbleRefs.current.set(material.name, ref)}
+          speed={marbleSpeeds.current.get(material.name) || TRACK_LENGTH / RACE_DURATION}
           onPositionUpdate={(pos) => checkWinner(material.name, pos)}
           raceStarted={raceStarted}
+          startTime={startTime}
         />
       ))}
 
       {/* Countdown display */}
       {!raceStarted && countdown > 0 && (
         <Text
-          position={[0, 5, -5]}
-          fontSize={8}
+          position={[0, 5, 0]}
+          fontSize={6}
           color="#00ff88"
           anchorX="center"
           anchorY="middle"
@@ -204,8 +189,8 @@ export default function RaceScene({
 
       {!raceStarted && countdown === 0 && (
         <Text
-          position={[0, 5, -5]}
-          fontSize={6}
+          position={[0, 5, 0]}
+          fontSize={5}
           color="#00ff88"
           anchorX="center"
           anchorY="middle"
