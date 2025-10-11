@@ -4,16 +4,28 @@ import * as THREE from 'three';
 // Simple flat track - 100 units long for a 20 second race
 export const TRACK_LENGTH = 100;
 
-export default function Track() {
-  // 5 lanes with distinct colors
-  const laneColors = [
-    '#00ff88', // Green
-    '#00d4ff', // Cyan
-    '#a855f7', // Purple
-    '#fbbf24', // Yellow
-    '#ec4899', // Pink
-  ];
+// Export lane colors so marbles can use them
+export const LANE_COLORS = [
+  '#00ff88', // Green
+  '#00d4ff', // Cyan
+  '#a855f7', // Purple
+  '#fbbf24', // Yellow
+  '#ec4899', // Pink
+];
 
+// Roller coaster height function - creates hills and valleys
+export const getTrackHeight = (z: number): number => {
+  // Flat start area
+  if (z > 0) return 0;
+  
+  // Create waves/hills along the track
+  const wave1 = Math.sin(z / 15) * 3; // Large hills
+  const wave2 = Math.sin(z / 8) * 1.5; // Smaller bumps
+  
+  return wave1 + wave2;
+};
+
+export default function Track() {
   const laneWidth = 3;
   const laneSpacing = 0.5;
   const numLanes = 5;
@@ -25,6 +37,30 @@ export default function Track() {
     return startX + laneIndex * (laneWidth + laneSpacing);
   };
 
+  // Create track segments that follow the height function
+  const segmentLength = 5;
+  const numSegments = Math.ceil(TRACK_LENGTH / segmentLength);
+  const segments = [];
+
+  for (let i = 0; i < numSegments; i++) {
+    const zStart = 5 - i * segmentLength;
+    const zEnd = 5 - (i + 1) * segmentLength;
+    const zCenter = (zStart + zEnd) / 2;
+    
+    const yStart = getTrackHeight(zStart);
+    const yEnd = getTrackHeight(zEnd);
+    const yCenter = (yStart + yEnd) / 2;
+    
+    // Calculate rotation angle based on height difference
+    const angle = Math.atan2(yEnd - yStart, segmentLength);
+    
+    segments.push({
+      zCenter,
+      yCenter,
+      angle,
+    });
+  }
+
   return (
     <>
       {/* Environment for reflections */}
@@ -35,7 +71,7 @@ export default function Track() {
 
       {/* Start platform */}
       <group position={[0, 0, 0]}>
-        {laneColors.map((color, index) => (
+        {LANE_COLORS.map((color, index) => (
           <mesh
             key={`start-${index}`}
             position={[getLaneXPosition(index), -0.25, 5]}
@@ -59,60 +95,52 @@ export default function Track() {
         </mesh>
       </group>
 
-      {/* Main track - flat horizontal lanes */}
-      {laneColors.map((color, laneIndex) => (
-        <group key={`lane-${laneIndex}`}>
-          {/* Main lane surface */}
-          <mesh
-            position={[getLaneXPosition(laneIndex), -0.25, -TRACK_LENGTH / 2]}
-            receiveShadow
-            castShadow
-          >
-            <boxGeometry args={[laneWidth, 0.5, TRACK_LENGTH]} />
-            <meshStandardMaterial
-              color={color}
-              emissive={color}
-              emissiveIntensity={0.5}
-              metalness={0.7}
-              roughness={0.2}
-            />
-          </mesh>
+      {/* Main track - segmented with hills */}
+      {segments.map((segment, segIndex) => (
+        <group key={`segment-${segIndex}`}>
+          {LANE_COLORS.map((color, laneIndex) => (
+            <group key={`lane-${segIndex}-${laneIndex}`}>
+              {/* Main lane surface */}
+              <mesh
+                position={[getLaneXPosition(laneIndex), segment.yCenter, segment.zCenter]}
+                rotation={[segment.angle, 0, 0]}
+                receiveShadow
+                castShadow
+              >
+                <boxGeometry args={[laneWidth, 0.5, segmentLength + 0.1]} />
+                <meshStandardMaterial
+                  color={color}
+                  emissive={color}
+                  emissiveIntensity={0.5}
+                  metalness={0.7}
+                  roughness={0.2}
+                />
+              </mesh>
 
-          {/* Glow effect under lane */}
-          <mesh
-            position={[getLaneXPosition(laneIndex), -0.75, -TRACK_LENGTH / 2]}
-          >
-            <boxGeometry args={[laneWidth + 0.5, 0.2, TRACK_LENGTH]} />
-            <meshBasicMaterial
-              color={color}
-              transparent
-              opacity={0.3}
-              side={THREE.DoubleSide}
-            />
-          </mesh>
-
-          {/* Lane edge markers */}
-          <mesh
-            position={[getLaneXPosition(laneIndex) - laneWidth / 2, 0.01, -TRACK_LENGTH / 2]}
-          >
-            <boxGeometry args={[0.1, 0.01, TRACK_LENGTH]} />
-            <meshBasicMaterial color="#ffffff" transparent opacity={0.5} />
-          </mesh>
-          <mesh
-            position={[getLaneXPosition(laneIndex) + laneWidth / 2, 0.01, -TRACK_LENGTH / 2]}
-          >
-            <boxGeometry args={[0.1, 0.01, TRACK_LENGTH]} />
-            <meshBasicMaterial color="#ffffff" transparent opacity={0.5} />
-          </mesh>
+              {/* Glow effect under lane */}
+              <mesh
+                position={[getLaneXPosition(laneIndex), segment.yCenter - 0.5, segment.zCenter]}
+                rotation={[segment.angle, 0, 0]}
+              >
+                <boxGeometry args={[laneWidth + 0.5, 0.2, segmentLength + 0.1]} />
+                <meshBasicMaterial
+                  color={color}
+                  transparent
+                  opacity={0.3}
+                  side={THREE.DoubleSide}
+                />
+              </mesh>
+            </group>
+          ))}
         </group>
       ))}
 
       {/* Finish line */}
-      <group position={[0, 0, -TRACK_LENGTH]}>
-        {laneColors.map((color, index) => (
+      <group position={[0, getTrackHeight(-TRACK_LENGTH), -TRACK_LENGTH]}>
+        {LANE_COLORS.map((color, index) => (
           <mesh
             key={`finish-${index}`}
-            position={[getLaneXPosition(index), -0.25, 0]}
+            position={[getLaneXPosition(index), 0, 0]}
             receiveShadow
           >
             <boxGeometry args={[laneWidth, 0.5, 5]} />
@@ -133,7 +161,7 @@ export default function Track() {
               key={`checker-${i}-${j}`}
               position={[
                 getLaneXPosition(i),
-                0.01,
+                0.26,
                 -2 + j,
               ]}
               rotation={[-Math.PI / 2, 0, 0]}
@@ -165,10 +193,11 @@ export default function Track() {
       {/* Lighting along the track */}
       {Array.from({ length: 6 }).map((_, i) => {
         const zPos = -i * 20;
+        const yPos = getTrackHeight(zPos);
         return (
           <pointLight
             key={`light-${i}`}
-            position={[0, 10, zPos]}
+            position={[0, yPos + 10, zPos]}
             intensity={0.5}
             color="#ffffff"
             distance={25}

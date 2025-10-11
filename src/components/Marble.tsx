@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Sphere, Trail } from '@react-three/drei';
 import * as THREE from 'three';
+import { getTrackHeight } from './Track';
 
 interface MarbleProps {
   name: string;
@@ -26,7 +27,7 @@ export default function Marble({
   const meshRef = useRef<THREE.Mesh>(null);
   const [position, setPosition] = useState<[number, number, number]>([laneXPosition, 0.5, 5]);
 
-  // Simple linear movement - no physics
+  // Simple linear movement - follows track height
   useFrame((state) => {
     if (!raceStarted) {
       // Keep marble at start position
@@ -43,7 +44,10 @@ export default function Marble({
     const distance = speed * elapsedTime;
     const zPosition = 5 - distance; // Start at z=5, move in negative z direction
     
-    const newPos: [number, number, number] = [laneXPosition, 0.5, zPosition];
+    // Follow the track height (roller coaster effect)
+    const yPosition = getTrackHeight(zPosition) + 0.5; // 0.5 offset to sit on track
+    
+    const newPos: [number, number, number] = [laneXPosition, yPosition, zPosition];
     setPosition(newPos);
     onPositionUpdate(newPos);
 

@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { PerspectiveCamera, Text } from '@react-three/drei';
 import { Material, LeaderboardEntry } from '../types';
 import Marble from './Marble';
-import Track, { TRACK_LENGTH } from './Track';
+import Track, { TRACK_LENGTH, LANE_COLORS } from './Track';
 
 interface RaceSceneProps {
   materials: Material[];
@@ -99,7 +99,7 @@ export default function RaceScene({
     // Update leaderboard based on Z position (who's furthest)
     const entries: LeaderboardEntry[] = [];
     marblePositions.current.forEach((pos, name) => {
-      const material = materials.find((m) => m.name === name);
+      const materialIndex = materials.findIndex((m) => m.name === name);
       const distance = Math.abs(pos[2] - 5); // Distance from start
       const speed = marbleSpeeds.current.get(name) || 0;
       
@@ -107,7 +107,7 @@ export default function RaceScene({
         name,
         position: distance,
         speed,
-        color: material?.color || '#ffffff',
+        color: LANE_COLORS[materialIndex] || '#ffffff', // Use lane color
       });
     });
     
@@ -157,12 +157,12 @@ export default function RaceScene({
       {/* Track */}
       <Track />
 
-      {/* 5 Marbles in their lanes */}
+      {/* 5 Marbles in their lanes - each marble matches its lane color */}
       {materials.slice(0, 5).map((material, index) => (
         <Marble
           key={material.name}
           name={material.name}
-          color={material.color}
+          color={LANE_COLORS[index]} // Use lane color instead of material color
           laneIndex={index}
           laneXPosition={getLaneXPosition(index)}
           speed={marbleSpeeds.current.get(material.name) || TRACK_LENGTH / RACE_DURATION}
