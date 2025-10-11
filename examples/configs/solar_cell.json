@@ -1,0 +1,23 @@
+{
+  "use_case": "solar_cell_semiconductor",
+  "mp_filters": {
+    "is_stable": true,
+    "band_gap": [1.0, 2.0],
+    "is_metal": false,
+    "energy_above_hull": [null, 0.05]
+  },
+  "fields": [
+    "material_id",
+    "formula_pretty",
+    "band_gap",
+    "energy_above_hull",
+    "is_gap_direct",
+    "density"
+  ],
+  "weights": {
+    "band_gap": 0.6,
+    "energy_above_hull": -0.4
+  },
+  "limit": 20
+}
+
