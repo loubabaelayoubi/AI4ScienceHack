@@ -1,0 +1,24 @@
+{
+  "use_case": "aerospace_lightweight_strong",
+  "mp_filters": {
+    "is_stable": true,
+    "density": [null, 4.0],
+    "is_metal": false,
+    "energy_above_hull": [null, 0.1]
+  },
+  "fields": [
+    "material_id",
+    "formula_pretty",
+    "density",
+    "bulk_modulus",
+    "shear_modulus",
+    "band_gap"
+  ],
+  "weights": {
+    "bulk_modulus": 0.5,
+    "shear_modulus": 0.3,
+    "density": -0.2
+  },
+  "limit": 15
+}
+
