@@ -33,7 +33,24 @@ function App() {
   };
 
   return (
-    <div className="w-screen h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+    <div className="w-screen h-screen bg-[#0a0e1a] relative overflow-hidden">
+      {/* Scientific Grid Background */}
+      <div className="absolute inset-0 opacity-20">
+        <div className="absolute inset-0" style={{
+          backgroundImage: `
+            linear-gradient(#00ff88 1px, transparent 1px),
+            linear-gradient(90deg, #00ff88 1px, transparent 1px)
+          `,
+          backgroundSize: '50px 50px'
+        }} />
+      </div>
+      
+      {/* Animated Scanlines */}
+      <div className="absolute inset-0 pointer-events-none opacity-10">
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#00ff88] to-transparent animate-pulse" 
+             style={{ height: '200%', animation: 'scan 8s linear infinite' }} />
+      </div>
+      
       <AnimatePresence mode="wait">
         {stage === 'input' && (
           <motion.div

@@ -9,87 +9,115 @@ interface TableStageProps {
 
 export default function TableStage({ materials, onStartRace, onBack }: TableStageProps) {
   return (
-    <div className="flex flex-col items-center justify-center h-full px-4 py-8">
+    <div className="flex flex-col items-center justify-center h-full px-4 py-8 relative z-10">
       <motion.div
         initial={{ y: -20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        className="w-full max-w-4xl"
+        className="w-full max-w-5xl"
       >
-        <div className="flex items-center justify-between mb-8">
+        {/* Header */}
+        <div className="flex items-center justify-between mb-6">
           <button
             onClick={onBack}
-            className="px-4 py-2 text-purple-300 hover:text-white transition-colors"
+            className="px-4 py-2 border border-[#2d3a5a] bg-[#151b2d] text-[#00ff88] hover:border-[#00ff88] hover:shadow-[0_0_15px_rgba(0,255,136,0.3)] transition-all font-mono text-sm"
+            style={{ clipPath: 'polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px))' }}
           >
-            ← Back
+            ← BACK
           </button>
-          <h2 className="text-3xl font-bold text-white">Candidate Materials</h2>
-          <div className="w-20" /> {/* Spacer for centering */}
+          <div className="text-center">
+            <div className="text-xs text-[#00ff88] font-mono tracking-widest mb-1">ANALYSIS COMPLETE</div>
+            <h2 className="text-3xl font-bold text-[#e0e7ff] sci-text tracking-wider">CANDIDATE MATERIALS</h2>
+          </div>
+          <div className="w-24" /> {/* Spacer for centering */}
         </div>
 
+        {/* Table Container */}
         <motion.div
-          initial={{ scale: 0.9, opacity: 0 }}
+          initial={{ scale: 0.95, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ delay: 0.2 }}
-          className="bg-white/10 backdrop-blur-md rounded-2xl border border-purple-400/30 overflow-hidden shadow-2xl"
+          className="relative"
         >
-          <table className="w-full">
-            <thead>
-              <tr className="bg-purple-500/20 border-b border-purple-400/30">
-                <th className="px-6 py-4 text-left text-sm font-semibold text-purple-200 uppercase tracking-wider">
-                  Material
-                </th>
-                <th className="px-6 py-4 text-left text-sm font-semibold text-purple-200 uppercase tracking-wider">
-                  Score
-                </th>
-                <th className="px-6 py-4 text-left text-sm font-semibold text-purple-200 uppercase tracking-wider">
-                  Color
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {materials.map((material, index) => (
-                <motion.tr
-                  key={material.name}
-                  initial={{ x: -50, opacity: 0 }}
-                  animate={{ x: 0, opacity: 1 }}
-                  transition={{ delay: 0.3 + index * 0.1 }}
-                  className="border-b border-purple-400/20 hover:bg-white/5 transition-colors"
-                >
-                  <td className="px-6 py-4 text-white font-medium">
-                    {material.name}
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="flex-1 max-w-xs bg-slate-700/50 rounded-full h-2 overflow-hidden">
-                        <motion.div
-                          initial={{ width: 0 }}
-                          animate={{ width: `${material.score}%` }}
-                          transition={{ delay: 0.5 + index * 0.1, duration: 0.8 }}
-                          className="h-full bg-gradient-to-r from-purple-500 to-pink-500"
-                        />
+          {/* Glow Effect */}
+          <div className="absolute -inset-0.5 bg-gradient-to-r from-[#00ff88] to-[#00d4ff] opacity-10 blur"></div>
+          
+          <div className="relative bg-[#151b2d] border-2 border-[#2d3a5a] overflow-hidden"
+               style={{ clipPath: 'polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px))' }}>
+            
+            {/* Corner Decorations */}
+            <div className="absolute top-0 right-0 w-5 h-5 border-t-2 border-r-2 border-[#00ff88]"></div>
+            <div className="absolute bottom-0 left-0 w-5 h-5 border-b-2 border-l-2 border-[#00ff88]"></div>
+            
+            <table className="w-full">
+              <thead>
+                <tr className="bg-[#1e2740] border-b-2 border-[#00ff88]">
+                  <th className="px-6 py-4 text-left text-xs font-bold text-[#00ff88] tracking-widest mono-text">
+                    MATERIAL ID
+                  </th>
+                  <th className="px-6 py-4 text-left text-xs font-bold text-[#00ff88] tracking-widest mono-text">
+                    PERFORMANCE SCORE
+                  </th>
+                  <th className="px-6 py-4 text-left text-xs font-bold text-[#00ff88] tracking-widest mono-text">
+                    VISUAL MARKER
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {materials.map((material, index) => (
+                  <motion.tr
+                    key={material.name}
+                    initial={{ x: -50, opacity: 0 }}
+                    animate={{ x: 0, opacity: 1 }}
+                    transition={{ delay: 0.3 + index * 0.1 }}
+                    className="border-b border-[#2d3a5a] hover:bg-[#1e2740] transition-colors group"
+                  >
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-3">
+                        <span className="text-[#00d4ff] font-mono text-sm">#{(index + 1).toString().padStart(2, '0')}</span>
+                        <span className="text-[#e0e7ff] font-semibold">{material.name}</span>
                       </div>
-                      <span className="text-purple-200 font-semibold min-w-[3rem]">
-                        {material.score}
-                      </span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-3">
-                      <div
-                        className="w-8 h-8 rounded-lg border-2 border-white/30 shadow-lg"
-                        style={{ backgroundColor: material.color }}
-                      />
-                      <span className="text-purple-300 text-sm font-mono">
-                        {material.color}
-                      </span>
-                    </div>
-                  </td>
-                </motion.tr>
-              ))}
-            </tbody>
-          </table>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-4">
+                        <div className="flex-1 max-w-xs bg-[#0a0e1a] border border-[#2d3a5a] h-3 overflow-hidden relative">
+                          <motion.div
+                            initial={{ width: 0 }}
+                            animate={{ width: `${material.score}%` }}
+                            transition={{ delay: 0.5 + index * 0.1, duration: 0.8 }}
+                            className="h-full bg-gradient-to-r from-[#00ff88] to-[#00d4ff] relative"
+                          >
+                            <div className="absolute inset-0 bg-[#00ff88] opacity-50 animate-pulse"></div>
+                          </motion.div>
+                        </div>
+                        <span className="text-[#00ff88] font-bold font-mono min-w-[3rem] text-lg">
+                          {material.score}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-3">
+                        <div
+                          className="w-10 h-10 border-2 border-[#2d3a5a] group-hover:border-[#00ff88] transition-colors relative"
+                          style={{ 
+                            backgroundColor: material.color,
+                            clipPath: 'polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px))'
+                          }}
+                        >
+                          <div className="absolute inset-0 bg-gradient-to-br from-white/20 to-transparent"></div>
+                        </div>
+                        <span className="text-[#8b93b0] text-xs font-mono tracking-wider">
+                          {material.color}
+                        </span>
+                      </div>
+                    </td>
+                  </motion.tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </motion.div>
 
+        {/* Action Button */}
         <motion.div
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
@@ -98,12 +126,20 @@ export default function TableStage({ materials, onStartRace, onBack }: TableStag
         >
           <motion.button
             onClick={onStartRace}
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            className="px-12 py-4 text-xl font-bold rounded-2xl bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 text-white shadow-lg shadow-purple-500/50 hover:shadow-xl hover:shadow-purple-500/60 transition-all"
+            whileHover={{ scale: 1.03 }}
+            whileTap={{ scale: 0.97 }}
+            className="relative px-16 py-5 bg-[#00ff88] text-[#0a0e1a] font-bold text-xl shadow-[0_0_40px_rgba(0,255,136,0.6)] hover:shadow-[0_0_60px_rgba(0,255,136,0.8)] transition-all sci-text tracking-widest"
+            style={{ clipPath: 'polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px))' }}
           >
-            🏁 Start Chaos Race
+            <div className="absolute top-0 right-0 w-5 h-5 border-t-2 border-r-2 border-[#0a0e1a]"></div>
+            <div className="absolute bottom-0 left-0 w-5 h-5 border-b-2 border-l-2 border-[#0a0e1a]"></div>
+            [ INITIATE RACE SIMULATION ]
           </motion.button>
+          
+          <div className="mt-4 text-[#8b93b0] text-xs mono-text flex items-center justify-center gap-2">
+            <div className="w-1 h-1 bg-[#ff3366] rounded-full animate-pulse"></div>
+            <span>QUANTUM PHYSICS ENGINE STANDBY</span>
+          </div>
         </motion.div>
       </motion.div>
     </div>

@@ -77,9 +77,10 @@ export default function RaceStage({ materials, onBack }: RaceStageProps) {
       <div className="absolute top-4 left-4 z-10">
         <button
           onClick={onBack}
-          className="px-4 py-2 bg-slate-800/80 backdrop-blur-sm text-white rounded-lg hover:bg-slate-700/80 transition-colors border border-white/20"
+          className="px-4 py-2 border-2 border-[#2d3a5a] bg-[#151b2d]/95 backdrop-blur-sm text-[#00ff88] hover:border-[#00ff88] hover:shadow-[0_0_15px_rgba(0,255,136,0.3)] transition-all font-mono text-sm"
+          style={{ clipPath: 'polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px))' }}
         >
-          ← Back
+          ← BACK
         </button>
       </div>
 
@@ -94,10 +95,16 @@ export default function RaceStage({ materials, onBack }: RaceStageProps) {
       </div>
 
       {/* Instructions */}
-      <div className="absolute bottom-4 right-4 z-10 bg-slate-800/80 backdrop-blur-sm px-4 py-3 rounded-lg border border-purple-400/30 text-purple-200 text-sm max-w-xs">
-        <p className="font-semibold mb-1">Controls:</p>
-        <p>🖱️ Click marbles to boost</p>
-        <p>⌨️ SPACE for chaos event</p>
+      <div className="absolute bottom-4 right-4 z-10 max-w-xs">
+        <div className="absolute -inset-0.5 bg-gradient-to-r from-[#00ff88] to-[#00d4ff] opacity-20 blur"></div>
+        <div className="relative bg-[#151b2d]/95 backdrop-blur-sm border-2 border-[#2d3a5a] px-4 py-3"
+             style={{ clipPath: 'polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px))' }}>
+          <div className="absolute top-0 right-0 w-2.5 h-2.5 border-t-2 border-r-2 border-[#00ff88]"></div>
+          <div className="absolute bottom-0 left-0 w-2.5 h-2.5 border-b-2 border-l-2 border-[#00ff88]"></div>
+          <p className="text-[#00ff88] font-bold text-xs mb-2 tracking-widest mono-text">CONTROLS:</p>
+          <p className="text-[#e0e7ff] text-xs mono-text">🖱️ Click marbles to boost</p>
+          <p className="text-[#e0e7ff] text-xs mono-text">⌨️ SPACE for chaos event</p>
+        </div>
       </div>
 
       {/* Winner Overlay */}
@@ -112,35 +119,65 @@ export default function RaceStage({ materials, onBack }: RaceStageProps) {
             <motion.div
               initial={{ y: 50 }}
               animate={{ y: 0 }}
-              className="bg-gradient-to-br from-purple-600 to-pink-600 px-16 py-12 rounded-3xl shadow-2xl text-center border-4 border-white/30"
+              className="relative"
             >
-              <motion.h1
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                transition={{ delay: 0.2, type: 'spring', stiffness: 200 }}
-                className="text-6xl font-bold text-white mb-4"
-              >
-                🏆 {winner} Wins!
-              </motion.h1>
-              <motion.p
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.5 }}
-                className="text-2xl text-purple-100 mb-8"
-              >
-                Victory in the Chaos Race!
-              </motion.p>
-              <motion.button
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.8 }}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={onBack}
-                className="px-8 py-3 bg-white text-purple-600 font-bold rounded-xl hover:bg-purple-50 transition-colors"
-              >
-                Back to Start
-              </motion.button>
+              {/* Glow Effect */}
+              <div className="absolute -inset-1 bg-gradient-to-r from-[#00ff88] to-[#00d4ff] opacity-30 blur-xl"></div>
+              
+              <div className="relative bg-[#151b2d] border-4 border-[#00ff88] px-16 py-12 shadow-2xl text-center"
+                   style={{ clipPath: 'polygon(0 0, calc(100% - 30px) 0, 100% 30px, 100% 100%, 30px 100%, 0 calc(100% - 30px))' }}>
+                
+                {/* Corner Accents */}
+                <div className="absolute top-0 right-0 w-8 h-8 border-t-4 border-r-4 border-[#00d4ff]"></div>
+                <div className="absolute bottom-0 left-0 w-8 h-8 border-b-4 border-l-4 border-[#00d4ff]"></div>
+                
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: 0.1 }}
+                  className="text-[#00ff88] text-xs font-mono tracking-widest mb-4"
+                >
+                  SIMULATION COMPLETE
+                </motion.div>
+                
+                <motion.h1
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ delay: 0.2, type: 'spring', stiffness: 200 }}
+                  className="text-6xl font-bold text-[#e0e7ff] mb-2 sci-text tracking-wider"
+                >
+                  {winner}
+                </motion.h1>
+                
+                <motion.div
+                  initial={{ scaleX: 0 }}
+                  animate={{ scaleX: 1 }}
+                  transition={{ delay: 0.4 }}
+                  className="w-32 h-1 bg-gradient-to-r from-[#00ff88] to-[#00d4ff] mx-auto mb-6"
+                />
+                
+                <motion.p
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: 0.5 }}
+                  className="text-xl text-[#8b93b0] mb-8 mono-text tracking-wide"
+                >
+                  RACE WINNER DETECTED
+                </motion.p>
+                
+                <motion.button
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: 0.8 }}
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={onBack}
+                  className="px-10 py-3 bg-[#00ff88] text-[#0a0e1a] font-bold shadow-[0_0_30px_rgba(0,255,136,0.6)] hover:shadow-[0_0_40px_rgba(0,255,136,0.8)] transition-all sci-text tracking-widest"
+                  style={{ clipPath: 'polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px))' }}
+                >
+                  [ RETURN TO START ]
+                </motion.button>
+              </div>
             </motion.div>
           </motion.div>
         )}
