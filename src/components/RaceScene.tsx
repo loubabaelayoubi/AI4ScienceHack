@@ -1,169 +1,79 @@
 import { useEffect, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { OrbitControls, PerspectiveCamera } from '@react-three/drei';
+import { PerspectiveCamera, Text } from '@react-three/drei';
 import { Material, LeaderboardEntry } from '../types';
 import Marble from './Marble';
-import Track from './Track';
-import * as THREE from 'three';
+import Track, { TRACK_LENGTH } from './Track';
 
 interface RaceSceneProps {
   materials: Material[];
-  onChaosEvent: (eventName: string) => void;
-  onMarbleClick: (marbleName: string) => void;
   onWinner: (marbleName: string) => void;
   onLeaderboardUpdate: (entries: LeaderboardEntry[]) => void;
-  slowMotion: boolean;
 }
 
 export default function RaceScene({
   materials,
-  onChaosEvent,
-  onMarbleClick,
   onWinner,
   onLeaderboardUpdate,
-  slowMotion,
 }: RaceSceneProps) {
   const marbleRefs = useRef<Map<string, any>>(new Map());
   const [winner, setWinner] = useState<string | null>(null);
-  const lastChaosEventRef = useRef(0);
-  const cameraRef = useRef<THREE.PerspectiveCamera>(null);
+  const [countdown, setCountdown] = useState<number>(3);
+  const [raceStarted, setRaceStarted] = useState(false);
   const { camera } = useThree();
-  const shakeIntensityRef = useRef(0);
+  
+  const cameraAngleRef = useRef(0);
+  const lastCameraSwitchRef = useRef(0);
 
-  // Handle spacebar for chaos events
+  const laneWidth = 3;
+  const laneSpacing = 0.5;
+  const totalWidth = (laneWidth + laneSpacing) * 6;
+
+  const getLaneXPosition = (laneIndex: number) => {
+    const startX = -(totalWidth / 2) + (laneWidth / 2);
+    return startX + laneIndex * (laneWidth + laneSpacing);
+  };
+
+  // Countdown timer
   useEffect(() => {
-    const handleKeyPress = (e: KeyboardEvent) => {
-      if (e.code === 'Space' && !winner) {
-        triggerRandomChaosEvent();
-      }
-    };
-    window.addEventListener('keydown', handleKeyPress);
-    return () => window.removeEventListener('keydown', handleKeyPress);
-  }, [winner]);
-
-  // Random chaos events every 5-8 seconds
-  useEffect(() => {
-    if (winner) return;
-    
-    const interval = setInterval(() => {
-      const now = Date.now();
-      if (now - lastChaosEventRef.current > 5000) {
-        triggerRandomChaosEvent();
-      }
-    }, 6000);
-
-    return () => clearInterval(interval);
-  }, [winner]);
-
-  const triggerRandomChaosEvent = () => {
-    const events = ['tornado', 'skillIssue', 'gigaBoost', 'portal'];
-    const event = events[Math.floor(Math.random() * events.length)];
-    lastChaosEventRef.current = Date.now();
-
-    switch (event) {
-      case 'tornado':
-        applyTornado();
-        onChaosEvent('Tornado Spin');
-        break;
-      case 'skillIssue':
-        applySkillIssue();
-        onChaosEvent('Skill Issue Zone');
-        break;
-      case 'gigaBoost':
-        applyGigaBoost();
-        onChaosEvent('Giga Boost');
-        break;
-      case 'portal':
-        applyPortal();
-        onChaosEvent('Portal');
-        break;
+    if (countdown > 0) {
+      const timer = setTimeout(() => {
+        setCountdown(countdown - 1);
+      }, 1000);
+      return () => clearTimeout(timer);
+    } else if (countdown === 0 && !raceStarted) {
+      // Wait for "GO!" to show
+      const timer = setTimeout(() => {
+        setRaceStarted(true);
+      }, 500);
+      return () => clearTimeout(timer);
     }
-
-    // Camera shake
-    shakeIntensityRef.current = 0.5;
-  };
-
-  const applyTornado = () => {
-    marbleRefs.current.forEach((ref) => {
-      if (ref.api) {
-        const torque = [
-          (Math.random() - 0.5) * 100,
-          (Math.random() - 0.5) * 100,
-          (Math.random() - 0.5) * 100,
-        ];
-        ref.api.applyTorque(torque);
-      }
-    });
-  };
-
-  const applySkillIssue = () => {
-    const sorted = Array.from(marbleRefs.current.entries())
-      .sort((a, b) => (b[1].position?.[2] || 0) - (a[1].position?.[2] || 0));
-    
-    // Slow down last 3
-    sorted.slice(-3).forEach(([_, ref]) => {
-      if (ref.api) {
-        ref.api.velocity.set(0, -5, 0);
-      }
-    });
-  };
-
-  const applyGigaBoost = () => {
-    const entries = Array.from(marbleRefs.current.entries());
-    if (entries.length === 0) return;
-    
-    const randomMarble = entries[Math.floor(Math.random() * entries.length)];
-    if (randomMarble[1].api) {
-      randomMarble[1].api.applyImpulse([0, 0, -150], [0, 0, 0]);
-      onChaosEvent(`Giga Boost → ${randomMarble[0]}`);
-    }
-  };
-
-  const applyPortal = () => {
-    const entries = Array.from(marbleRefs.current.entries());
-    if (entries.length === 0) return;
-    
-    const randomMarble = entries[Math.floor(Math.random() * entries.length)];
-    if (randomMarble[1].api) {
-      const newX = (Math.random() - 0.5) * 30;
-      const newY = 20 + Math.random() * 10;
-      const newZ = -40 - Math.random() * 30;
-      randomMarble[1].api.position.set(newX, newY, newZ);
-      randomMarble[1].api.velocity.set(0, 0, -10);
-      onChaosEvent(`Portal → ${randomMarble[0]}`);
-    }
-  };
-
-  const handleMarbleBoost = (name: string) => {
-    const ref = marbleRefs.current.get(name);
-    if (ref?.api) {
-      ref.api.applyImpulse([0, 0, -80], [0, 0, 0]);
-      onMarbleClick(name);
-    }
-  };
+  }, [countdown, raceStarted]);
 
   const checkWinner = (name: string, position: [number, number, number]) => {
-    if (!winner && position[2] < -100) {
+    if (!winner && raceStarted && position[2] < -TRACK_LENGTH + 20) {
       setWinner(name);
       onWinner(name);
+      console.log(`🏆 WINNER: ${name}`);
     }
   };
 
-  // Update leaderboard and camera
+  // Update leaderboard and cinematic camera
   useFrame((state) => {
     if (winner) return;
 
-    // Update leaderboard
+    // Update leaderboard based on Z position (who's furthest)
     const entries: LeaderboardEntry[] = [];
     marbleRefs.current.forEach((ref, name) => {
-      if (ref.position && ref.velocity) {
+      if (ref.position) {
         const speed = Math.sqrt(
           ref.velocity[0] ** 2 + ref.velocity[1] ** 2 + ref.velocity[2] ** 2
         );
         const material = materials.find((m) => m.name === name);
+        const distance = Math.abs(ref.position[2]);
         entries.push({
           name,
-          position: -ref.position[2],
+          position: distance,
           speed,
           color: material?.color || '#ffffff',
         });
@@ -173,71 +83,141 @@ export default function RaceScene({
     entries.forEach((entry, index) => {
       entry.position = index + 1;
     });
-    onLeaderboardUpdate(entries.slice(0, 3));
+    onLeaderboardUpdate(entries.slice(0, 6));
 
-    // Camera follows leader
-    if (entries.length > 0) {
-      const leaderRef = marbleRefs.current.get(entries[0].name);
-      if (leaderRef?.position) {
-        const targetX = leaderRef.position[0];
-        const targetY = leaderRef.position[1] + 15;
-        const targetZ = leaderRef.position[2] + 30;
-
-        camera.position.x += (targetX - camera.position.x) * 0.05;
-        camera.position.y += (targetY - camera.position.y) * 0.05;
-        camera.position.z += (targetZ - camera.position.z) * 0.05;
-
-        camera.lookAt(leaderRef.position[0], leaderRef.position[1], leaderRef.position[2]);
-      }
+    if (!raceStarted) {
+      // Pre-race: Show all marbles at start line and keep stable camera
+      camera.position.x = 0;
+      camera.position.y = 10;
+      camera.position.z = 18;
+      camera.lookAt(0, 0, -5);
+      return;
     }
 
-    // Camera shake
-    if (shakeIntensityRef.current > 0) {
-      camera.position.x += (Math.random() - 0.5) * shakeIntensityRef.current;
-      camera.position.y += (Math.random() - 0.5) * shakeIntensityRef.current;
-      shakeIntensityRef.current *= 0.9;
+    // Get leader position for camera following
+    const leader = entries[0];
+    const leaderRef = leader ? marbleRefs.current.get(leader.name) : null;
+    
+    if (!leaderRef?.position) return;
+
+    const leaderPos = leaderRef.position;
+    const centerX = 0; // Center of all lanes
+    const centerY = leaderPos[1];
+    const centerZ = leaderPos[2];
+
+    // Switch camera angle every 5 seconds
+    const elapsed = state.clock.elapsedTime;
+    if (elapsed - lastCameraSwitchRef.current > 5) {
+      cameraAngleRef.current = (cameraAngleRef.current + 1) % 3;
+      lastCameraSwitchRef.current = elapsed;
     }
+
+    let targetX = centerX;
+    let targetY = centerY + 12;
+    let targetZ = centerZ + 20;
+    let lookAtX = centerX;
+    let lookAtY = centerY;
+    let lookAtZ = centerZ - 10;
+
+    // Different camera angles
+    switch (cameraAngleRef.current) {
+      case 0: // Bird's eye view (main)
+        targetX = centerX;
+        targetY = centerY + 15;
+        targetZ = centerZ + 12;
+        lookAtX = centerX;
+        lookAtY = centerY;
+        lookAtZ = centerZ - 15;
+        break;
+      
+      case 1: // Side angle
+        targetX = centerX + 18;
+        targetY = centerY + 8;
+        targetZ = centerZ + 5;
+        lookAtX = centerX;
+        lookAtY = centerY;
+        lookAtZ = centerZ - 10;
+        break;
+      
+      case 2: // Low angle (dramatic)
+        targetX = centerX - 12;
+        targetY = centerY + 5;
+        targetZ = centerZ + 18;
+        lookAtX = centerX;
+        lookAtY = centerY + 2;
+        lookAtZ = centerZ - 20;
+        break;
+    }
+
+    // Smooth camera movement
+    camera.position.x += (targetX - camera.position.x) * 0.05;
+    camera.position.y += (targetY - camera.position.y) * 0.05;
+    camera.position.z += (targetZ - camera.position.z) * 0.05;
+
+    camera.lookAt(lookAtX, lookAtY, lookAtZ);
   });
 
   return (
     <>
-      {/* Lighting */}
+      {/* Enhanced Lighting */}
       <ambientLight intensity={0.4} />
       <directionalLight
-        position={[10, 20, 10]}
-        intensity={1}
+        position={[20, 30, 10]}
+        intensity={1.5}
         castShadow
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}
       />
-      <pointLight position={[0, 10, -50]} intensity={0.5} color="#a855f7" />
-      <pointLight position={[0, 10, -100]} intensity={0.5} color="#ec4899" />
-
+      
       {/* Track */}
       <Track />
 
-      {/* Marbles */}
-      {materials.map((material, index) => (
+      {/* 6 Marbles in their lanes */}
+      {materials.slice(0, 6).map((material, index) => (
         <Marble
           key={material.name}
           name={material.name}
           color={material.color}
-          score={material.score}
-          startPosition={[
-            (index - materials.length / 2) * 3,
-            5,
-            0,
-          ]}
+          laneIndex={index}
+          laneXPosition={getLaneXPosition(index)}
+          performanceScore={material.score}
           onRef={(ref) => marbleRefs.current.set(material.name, ref)}
-          onClick={() => handleMarbleBoost(material.name)}
           onPositionUpdate={(pos) => checkWinner(material.name, pos)}
-          slowMotion={slowMotion}
+          raceStarted={raceStarted}
         />
       ))}
 
+      {/* Countdown display */}
+      {!raceStarted && countdown > 0 && (
+        <Text
+          position={[0, 5, -5]}
+          fontSize={8}
+          color="#00ff88"
+          anchorX="center"
+          anchorY="middle"
+          outlineWidth={0.5}
+          outlineColor="#000000"
+        >
+          {countdown}
+        </Text>
+      )}
+
+      {!raceStarted && countdown === 0 && (
+        <Text
+          position={[0, 5, -5]}
+          fontSize={6}
+          color="#00ff88"
+          anchorX="center"
+          anchorY="middle"
+          outlineWidth={0.5}
+          outlineColor="#000000"
+        >
+          GO!
+        </Text>
+      )}
+
       {/* Camera */}
-      <PerspectiveCamera ref={cameraRef} makeDefault position={[0, 15, 30]} />
-      <OrbitControls enablePan={false} maxPolarAngle={Math.PI / 2} />
+      <PerspectiveCamera makeDefault position={[0, 8, 15]} fov={70} />
     </>
   );
 }
