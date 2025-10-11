@@ -1,7 +1,7 @@
 import { useRef, useEffect, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useSphere } from '@react-three/cannon';
-import { Sphere } from '@react-three/drei';
+import { Sphere, Trail } from '@react-three/drei';
 import * as THREE from 'three';
 
 interface MarbleProps {
@@ -18,21 +18,21 @@ interface MarbleProps {
 export default function Marble({
   name,
   color,
-  score,
   startPosition,
   onRef,
   onClick,
   onPositionUpdate,
-  slowMotion,
 }: MarbleProps) {
-  const [ref, api] = useSphere(() => ({
+  const [, api] = useSphere(() => ({
     mass: 1,
     position: startPosition,
-    args: [1], // radius
+    args: [0.8], // smaller radius for tunnel
     material: {
-      friction: 0.1,
-      restitution: 0.6,
+      friction: 0.2,
+      restitution: 0.5,
     },
+    linearDamping: 0.1,
+    angularDamping: 0.1,
   }));
 
   const [position, setPosition] = useState<[number, number, number]>(startPosition);
@@ -40,6 +40,7 @@ export default function Marble({
   const [isHovered, setIsHovered] = useState(false);
   const [isGlowing, setIsGlowing] = useState(false);
   const meshRef = useRef<THREE.Mesh>(null);
+  const outerGlowRef = useRef<THREE.Mesh>(null);
 
   useEffect(() => {
     const unsubscribePos = api.position.subscribe((p) => {
@@ -52,10 +53,12 @@ export default function Marble({
       setVelocity([v[0], v[1], v[2]]);
     });
 
-    // Initial boost based on score
-    const initialBoost = (score / 100) * 20;
+    // No initial boost - marbles fall naturally with gravity
+    // Small random horizontal velocity for variety
     setTimeout(() => {
-      api.applyImpulse([0, 0, -initialBoost], [0, 0, 0]);
+      const randomX = (Math.random() - 0.5) * 2;
+      const randomZ = (Math.random() - 0.5) * 2;
+      api.velocity.set(randomX, 0, randomZ);
     }, 100);
 
     // Pass ref to parent
@@ -77,52 +80,116 @@ export default function Marble({
     setTimeout(() => setIsGlowing(false), 500);
   };
 
-  useFrame(() => {
+  useFrame((state) => {
     if (meshRef.current) {
       // Rotate marble based on velocity
       const speed = Math.sqrt(velocity[0] ** 2 + velocity[2] ** 2);
       meshRef.current.rotation.x += speed * 0.01;
       meshRef.current.rotation.z += speed * 0.01;
     }
+
+    // Animate outer glow
+    if (outerGlowRef.current) {
+      outerGlowRef.current.rotation.y += 0.01;
+      outerGlowRef.current.rotation.x = Math.sin(state.clock.elapsedTime * 2) * 0.2;
+    }
   });
+
+  const speed = Math.sqrt(velocity[0] ** 2 + velocity[1] ** 2 + velocity[2] ** 2);
+  const isMovingFast = speed > 5;
 
   return (
     <group position={position}>
+      {/* Trail effect for fast marbles */}
+      {isMovingFast && (
+        <Trail
+          width={0.8}
+          length={8}
+          color={new THREE.Color(color)}
+          attenuation={(t) => t * t}
+        >
+          <mesh>
+            <sphereGeometry args={[0.1, 8, 8]} />
+            <meshBasicMaterial color={color} transparent opacity={0} />
+          </mesh>
+        </Trail>
+      )}
+
+      {/* Main marble with glass-like material */}
       <Sphere
         ref={meshRef}
-        args={[1, 32, 32]}
+        args={[0.8, 64, 64]}
         onClick={handleClick}
         onPointerOver={() => setIsHovered(true)}
         onPointerOut={() => setIsHovered(false)}
         castShadow
       >
-        <meshStandardMaterial
+        <meshPhysicalMaterial
           color={color}
-          metalness={0.6}
-          roughness={0.2}
+          metalness={0.1}
+          roughness={0.05}
+          transparent
+          opacity={0.9}
+          transmission={0.95}
+          thickness={0.5}
+          clearcoat={1.0}
+          clearcoatRoughness={0.1}
+          envMapIntensity={1.5}
           emissive={isGlowing ? color : '#000000'}
-          emissiveIntensity={isGlowing ? 0.8 : 0}
+          emissiveIntensity={isGlowing ? 1.2 : 0}
         />
       </Sphere>
 
-      {/* Glow effect when hovered or boosted */}
-      {(isHovered || isGlowing) && (
-        <Sphere args={[1.3, 16, 16]}>
+      {/* Inner core for depth */}
+      <Sphere args={[0.5, 32, 32]}>
+        <meshStandardMaterial
+          color={color}
+          metalness={0.9}
+          roughness={0.1}
+          emissive={color}
+          emissiveIntensity={0.3}
+        />
+      </Sphere>
+
+      {/* Outer glow ring */}
+      {(isHovered || isGlowing || isMovingFast) && (
+        <mesh ref={outerGlowRef}>
+          <torusGeometry args={[0.9, 0.1, 16, 32]} />
           <meshBasicMaterial
             color={color}
             transparent
-            opacity={isGlowing ? 0.4 : 0.2}
-            side={THREE.BackSide}
+            opacity={isGlowing ? 0.6 : 0.3}
+            side={THREE.DoubleSide}
           />
-        </Sphere>
+        </mesh>
       )}
 
-      {/* Name label */}
+      {/* Speed particles effect */}
+      {isMovingFast && (
+        <points>
+          <sphereGeometry args={[1.0, 32, 32]} />
+          <pointsMaterial
+            size={0.05}
+            color={color}
+            transparent
+            opacity={0.6}
+            sizeAttenuation
+          />
+        </points>
+      )}
+
+      {/* Name label with better styling */}
       {isHovered && (
-        <mesh position={[0, 2, 0]}>
-          <planeGeometry args={[3, 0.8]} />
-          <meshBasicMaterial color="#000000" transparent opacity={0.7} />
-        </mesh>
+        <group position={[0, 1.5, 0]}>
+          <mesh>
+            <planeGeometry args={[name.length * 0.25 + 0.4, 0.5]} />
+            <meshBasicMaterial color="#000000" transparent opacity={0.8} />
+          </mesh>
+          <mesh position={[0, 0, 0.01]}>
+            <planeGeometry args={[name.length * 0.25, 0.35]} />
+            <meshBasicMaterial color={color} transparent opacity={0.9} />
+          </mesh>
+        </group>
       )}
     </group>
   );
