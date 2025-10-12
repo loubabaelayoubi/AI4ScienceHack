@@ -1,5 +1,18 @@
-fastapi
-uvicorn
+# Web Framework & API
+fastapi>=0.104.0
+uvicorn>=0.24.0
+
+# Data validation
 pydantic>=2.7
-requests
-python-dotenv
+
+# HTTP requests
+requests>=2.31.0
+
+# Environment variables
+python-dotenv>=1.0.0
+
+# Materials Project API
+mp-api>=0.41.2
+
+# Scientific computing
+numpy>=1.24.0

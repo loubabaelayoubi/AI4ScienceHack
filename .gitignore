@@ -58,3 +58,11 @@ materials_cache/
 *.pkl
 *.cache
 
+# Old structure files at root (to clean)
+/integrated_api.py
+/integrated_arena.py
+/quickstart_integrated.py
+/test_integration.py
+/INTEGRATION_README.md
+/README_MAIN.md
+
