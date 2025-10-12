@@ -118,27 +118,29 @@ export default function RaceScene({
     onLeaderboardUpdate(entries);
 
     if (!raceStarted) {
-      // Pre-race: Show all marbles at start line
-      camera.position.x = 0;
-      camera.position.y = 8;
+      // Pre-race: Show all marbles at start line from the side
+      camera.position.x = -12;
+      camera.position.y = 12;
       camera.position.z = 15;
-      camera.lookAt(0, 0, 0);
+      camera.lookAt(0, 2, 0);
       return;
     }
 
-    // Follow the race with a smooth camera
+    // Follow the race with a smooth side camera
     const leader = entries[0];
     const leaderPos = leader ? marblePositions.current.get(leader.name) : null;
     
     if (leaderPos) {
-      const targetZ = leaderPos[2] + 15;
-      const targetY = 8;
+      const targetZ = leaderPos[2] + 10;
+      const targetY = leaderPos[1] + 8;
+      const targetX = -12; // Keep camera on the side
       
       // Smooth camera movement
+      camera.position.x += (targetX - camera.position.x) * 0.05;
       camera.position.y += (targetY - camera.position.y) * 0.05;
       camera.position.z += (targetZ - camera.position.z) * 0.05;
       
-      camera.lookAt(0, 0, leaderPos[2] - 10);
+      camera.lookAt(0, leaderPos[1], leaderPos[2] - 5);
     }
   });
 
@@ -202,7 +204,7 @@ export default function RaceScene({
       )}
 
       {/* Camera */}
-      <PerspectiveCamera makeDefault position={[0, 8, 15]} fov={70} />
+      <PerspectiveCamera makeDefault position={[-12, 12, 15]} fov={70} />
     </>
   );
 }

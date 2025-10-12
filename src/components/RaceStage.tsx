@@ -23,7 +23,7 @@ export default function RaceStage({ materials, onBack }: RaceStageProps) {
       {/* 3D Canvas */}
       <Canvas
         shadows
-        camera={{ position: [0, 8, 15], fov: 70 }}
+        camera={{ position: [-12, 12, 15], fov: 70 }}
         className="bg-gradient-to-b from-[#0a0e1a] to-[#151b2d]"
       >
         <RaceScene

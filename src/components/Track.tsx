@@ -18,16 +18,17 @@ export const getTrackHeight = (z: number, laneIndex: number = 0): number => {
   // Flat start area
   if (z > 0) return 0;
   
-  // Create different sinusoidal patterns for each lane
+  // Create different sinusoidal patterns for each lane with faster variation
   const phase = laneIndex * 0.8; // Different phase for each lane
-  const frequency = 12 + laneIndex * 2; // Different frequency per lane
-  const amplitude = 3 + laneIndex * 0.5; // Different amplitude per lane
+  const frequency = 6 + laneIndex * 1; // Faster frequency per lane (reduced from 12 + laneIndex * 2)
+  const amplitude = 4 + laneIndex * 0.8; // Larger amplitude per lane
   
-  // More sinusoidal waves
+  // More sinusoidal waves with faster variation
   const wave1 = Math.sin((z / frequency) + phase) * amplitude;
-  const wave2 = Math.sin((z / (frequency * 0.6)) - phase) * (amplitude * 0.5);
+  const wave2 = Math.sin((z / (frequency * 0.4)) - phase) * (amplitude * 0.6);
+  const wave3 = Math.sin((z / (frequency * 1.2)) + phase * 2) * (amplitude * 0.3);
   
-  return wave1 + wave2;
+  return wave1 + wave2 + wave3;
 };
 
 export default function Track() {
@@ -173,7 +174,7 @@ export default function Track() {
               key={`checker-${i}-${j}`}
               position={[
                 getLaneXPosition(i),
-                0.26,
+                getTrackHeight(-TRACK_LENGTH, i) + 0.26,
                 -2 + j,
               ]}
               rotation={[-Math.PI / 2, 0, 0]}
@@ -189,7 +190,7 @@ export default function Track() {
         )}
 
         {/* Finish banner */}
-        <mesh position={[0, 6, 0]}>
+        <mesh position={[0, getTrackHeight(-TRACK_LENGTH, 2) + 6, 0]}>
           <boxGeometry args={[totalWidth + 2, 2, 0.2]} />
           <meshStandardMaterial
             color="#fbbf24"
@@ -199,7 +200,7 @@ export default function Track() {
         </mesh>
 
         {/* Finish lights */}
-        <pointLight position={[0, 8, 0]} intensity={2} color="#fbbf24" distance={30} />
+        <pointLight position={[0, getTrackHeight(-TRACK_LENGTH, 2) + 8, 0]} intensity={2} color="#fbbf24" distance={30} />
       </group>
 
       {/* Lighting along the track */}
