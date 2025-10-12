@@ -33,7 +33,7 @@ export const getTrackHeight = (z: number, laneIndex: number = 0): number => {
 
 export default function Track() {
   const laneWidth = 3;
-  const laneSpacing = 0.5;
+  const laneSpacing = 0;
   const numLanes = 5;
   const totalWidth = (laneWidth + laneSpacing) * numLanes;
 

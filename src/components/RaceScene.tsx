@@ -27,7 +27,7 @@ export default function RaceScene({
   const { camera } = useThree();
 
   const laneWidth = 3;
-  const laneSpacing = 0.5;
+  const laneSpacing = 0;
   const numLanes = 5;
   const totalWidth = (laneWidth + laneSpacing) * numLanes;
 
