@@ -1,0 +1,26 @@
+{
+  "use_case": "pool_floor",
+  "mp_filters": {
+    "elements": ["Si", "O"],
+    "is_stable": true,
+    "energy_above_hull": [null, 0.05],
+    "is_metal": false
+  },
+  "fields": [
+    "material_id",
+    "formula_pretty",
+    "density",
+    "bulk_modulus",
+    "shear_modulus",
+    "energy_above_hull",
+    "band_gap"
+  ],
+  "weights": {
+    "bulk_modulus": 0.4,
+    "shear_modulus": 0.3,
+    "energy_above_hull": -0.2,
+    "density": -0.1
+  },
+  "limit": 16
+}
+
