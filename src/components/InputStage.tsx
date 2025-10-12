@@ -47,7 +47,7 @@ export default function InputStage({ onSearch }: InputStageProps) {
           
           <div className="flex items-center justify-center gap-2 text-[#8b93b0] text-sm mono-text">
             <span className="w-2 h-2 bg-[#00ff88] rounded-full animate-pulse"></span>
-            <span>QUANTUM PHYSICS SIMULATION ENGINE</span>
+            <span> SIMULATION ENGINE</span>
           </div>
         </div>
 

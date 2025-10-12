@@ -151,7 +151,7 @@ export default function TableStage({ materials, onStartRace, onBack }: TableStag
           
           <div className="mt-4 text-[#8b93b0] text-xs mono-text flex items-center justify-center gap-2">
             <div className="w-1 h-1 bg-[#ff3366] rounded-full animate-pulse"></div>
-            <span>QUANTUM PHYSICS ENGINE STANDBY</span>
+            <span> ENGINE STANDBY</span>
           </div>
         </motion.div>
       </motion.div>

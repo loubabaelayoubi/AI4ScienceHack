@@ -1,0 +1,134 @@
+"""
+Integrated FastAPI for Materials Battle Arena
+Single endpoint: prompt → LLM → materials ranking
+"""
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+from typing import Dict, List, Any
+import uvicorn
+
+from integrated_arena import IntegratedMaterialsArena
+
+# Initialize FastAPI app
+app = FastAPI(
+    title="Integrated Materials Battle Arena API",
+    description="Complete pipeline: Natural language prompt → LLM → Materials Project → Ranked materials",
+    version="2.0.0"
+)
+
+# Add CORS middleware
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Initialize integrated arena
+arena = IntegratedMaterialsArena()
+
+
+class PromptRequest(BaseModel):
+    """Request model for prompt-based search."""
+    prompt: str = Field(..., description="Natural language description of material needs")
+    limit: int = Field(default=10, ge=1, le=50, description="Number of top materials to return")
+    
+    class Config:
+        json_schema_extra = {
+            "example": {
+                "prompt": "Find a transparent, conductive material suitable for smartphone touchscreens",
+                "limit": 10
+            }
+        }
+
+
+@app.get("/")
+async def root():
+    """Root endpoint with API information."""
+    return {
+        "message": "Integrated Materials Battle Arena API",
+        "version": "2.0.0",
+        "description": "Natural language prompt → LLM mapping → Materials ranking",
+        "endpoints": {
+            "/search": "POST - Search materials from natural language prompt",
+            "/search/formatted": "POST - Search with battle stats format",
+            "/health": "GET - Health check",
+            "/docs": "API documentation"
+        }
+    }
+
+
+@app.post("/search")
+async def search_materials(request: PromptRequest):
+    """
+    Search for materials using natural language prompt.
+    
+    Complete pipeline:
+    1. LLM converts prompt to JSON config
+    2. Query Materials Project API
+    3. Rank materials using ELO system
+    
+    Returns raw materials with all properties and ELO ratings.
+    """
+    try:
+        result = arena.search_materials(request.prompt, request.limit)
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error processing request: {str(e)}")
+
+
+@app.post("/search/formatted")
+async def search_materials_formatted(request: PromptRequest):
+    """
+    Search for materials with frontend-formatted output.
+    
+    Complete pipeline with battle stats formatting:
+    1. LLM converts prompt to JSON config
+    2. Query Materials Project API
+    3. Rank materials using ELO system
+    4. Format with battle stats (0-100 scale)
+    
+    Returns materials formatted for frontend display.
+    """
+    try:
+        result = arena.search_and_format(request.prompt, request.limit)
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error processing request: {str(e)}")
+
+
+@app.get("/health")
+async def health_check():
+    """Health check endpoint."""
+    return {
+        "status": "healthy",
+        "service": "Integrated Materials Battle Arena API",
+        "components": {
+            "llm_mapping": "operational",
+            "materials_arena": "operational"
+        }
+    }
+
+
+if __name__ == "__main__":
+    print("="*80)
+    print("🚀 Starting Integrated Materials Battle Arena API")
+    print("="*80)
+    print("\n📋 Features:")
+    print("  ✅ Natural language prompt input")
+    print("  ✅ LLM-powered JSON generation")
+    print("  ✅ Materials Project API integration")
+    print("  ✅ ELO-based ranking system")
+    print("  ✅ Battle stats formatting")
+    print("\n🌐 Endpoints:")
+    print("  📍 POST /search - Raw materials with ELO ratings")
+    print("  📍 POST /search/formatted - Battle stats format")
+    print("  📍 GET /health - Health check")
+    print("\n📚 Documentation: http://localhost:8000/docs")
+    print("="*80 + "\n")
+    
+    uvicorn.run(app, host="0.0.0.0", port=8000)
+
