@@ -1,8 +1,8 @@
 import { Environment } from '@react-three/drei';
 import * as THREE from 'three';
 
-// Simple flat track - 100 units long for a 20 second race
-export const TRACK_LENGTH = 100;
+// Longer track - 200 units long
+export const TRACK_LENGTH = 200;
 
 // Export lane colors so marbles can use them
 export const LANE_COLORS = [
@@ -13,14 +13,19 @@ export const LANE_COLORS = [
   '#ec4899', // Pink
 ];
 
-// Roller coaster height function - creates hills and valleys
-export const getTrackHeight = (z: number): number => {
+// Roller coaster height function - creates different sinusoidal hills per lane
+export const getTrackHeight = (z: number, laneIndex: number = 0): number => {
   // Flat start area
   if (z > 0) return 0;
   
-  // Create waves/hills along the track
-  const wave1 = Math.sin(z / 15) * 3; // Large hills
-  const wave2 = Math.sin(z / 8) * 1.5; // Smaller bumps
+  // Create different sinusoidal patterns for each lane
+  const phase = laneIndex * 0.8; // Different phase for each lane
+  const frequency = 12 + laneIndex * 2; // Different frequency per lane
+  const amplitude = 3 + laneIndex * 0.5; // Different amplitude per lane
+  
+  // More sinusoidal waves
+  const wave1 = Math.sin((z / frequency) + phase) * amplitude;
+  const wave2 = Math.sin((z / (frequency * 0.6)) - phase) * (amplitude * 0.5);
   
   return wave1 + wave2;
 };
@@ -47,17 +52,21 @@ export default function Track() {
     const zEnd = 5 - (i + 1) * segmentLength;
     const zCenter = (zStart + zEnd) / 2;
     
-    const yStart = getTrackHeight(zStart);
-    const yEnd = getTrackHeight(zEnd);
-    const yCenter = (yStart + yEnd) / 2;
-    
-    // Calculate rotation angle based on height difference
-    const angle = Math.atan2(yEnd - yStart, segmentLength);
+    // Store per-lane segment data
+    const laneData = LANE_COLORS.map((_, laneIndex) => {
+      const yStart = getTrackHeight(zStart, laneIndex);
+      const yEnd = getTrackHeight(zEnd, laneIndex);
+      const yCenter = (yStart + yEnd) / 2;
+      const angle = Math.atan2(yEnd - yStart, segmentLength);
+      
+      return { yCenter, angle };
+    });
     
     segments.push({
       zCenter,
-      yCenter,
-      angle,
+      yCenter: 0, // Not used anymore
+      angle: 0, // Not used anymore
+      laneData,
     });
   }
 
@@ -98,49 +107,52 @@ export default function Track() {
       {/* Main track - segmented with hills */}
       {segments.map((segment, segIndex) => (
         <group key={`segment-${segIndex}`}>
-          {LANE_COLORS.map((color, laneIndex) => (
-            <group key={`lane-${segIndex}-${laneIndex}`}>
-              {/* Main lane surface */}
-              <mesh
-                position={[getLaneXPosition(laneIndex), segment.yCenter, segment.zCenter]}
-                rotation={[segment.angle, 0, 0]}
-                receiveShadow
-                castShadow
-              >
-                <boxGeometry args={[laneWidth, 0.5, segmentLength + 0.1]} />
-                <meshStandardMaterial
-                  color={color}
-                  emissive={color}
-                  emissiveIntensity={0.5}
-                  metalness={0.7}
-                  roughness={0.2}
-                />
-              </mesh>
+          {LANE_COLORS.map((color, laneIndex) => {
+            const { yCenter, angle } = segment.laneData[laneIndex];
+            return (
+              <group key={`lane-${segIndex}-${laneIndex}`}>
+                {/* Main lane surface */}
+                <mesh
+                  position={[getLaneXPosition(laneIndex), yCenter, segment.zCenter]}
+                  rotation={[angle, 0, 0]}
+                  receiveShadow
+                  castShadow
+                >
+                  <boxGeometry args={[laneWidth, 0.5, segmentLength + 0.1]} />
+                  <meshStandardMaterial
+                    color={color}
+                    emissive={color}
+                    emissiveIntensity={0.5}
+                    metalness={0.7}
+                    roughness={0.2}
+                  />
+                </mesh>
 
-              {/* Glow effect under lane */}
-              <mesh
-                position={[getLaneXPosition(laneIndex), segment.yCenter - 0.5, segment.zCenter]}
-                rotation={[segment.angle, 0, 0]}
-              >
-                <boxGeometry args={[laneWidth + 0.5, 0.2, segmentLength + 0.1]} />
-                <meshBasicMaterial
-                  color={color}
-                  transparent
-                  opacity={0.3}
-                  side={THREE.DoubleSide}
-                />
-              </mesh>
-            </group>
-          ))}
+                {/* Glow effect under lane */}
+                <mesh
+                  position={[getLaneXPosition(laneIndex), yCenter - 0.5, segment.zCenter]}
+                  rotation={[angle, 0, 0]}
+                >
+                  <boxGeometry args={[laneWidth + 0.5, 0.2, segmentLength + 0.1]} />
+                  <meshBasicMaterial
+                    color={color}
+                    transparent
+                    opacity={0.3}
+                    side={THREE.DoubleSide}
+                  />
+                </mesh>
+              </group>
+            );
+          })}
         </group>
       ))}
 
       {/* Finish line */}
-      <group position={[0, getTrackHeight(-TRACK_LENGTH), -TRACK_LENGTH]}>
-        {LANE_COLORS.map((color, index) => (
+      <group position={[0, 0, -TRACK_LENGTH]}>
+        {LANE_COLORS.map((_, index) => (
           <mesh
             key={`finish-${index}`}
-            position={[getLaneXPosition(index), 0, 0]}
+            position={[getLaneXPosition(index), getTrackHeight(-TRACK_LENGTH, index), 0]}
             receiveShadow
           >
             <boxGeometry args={[laneWidth, 0.5, 5]} />
@@ -191,9 +203,9 @@ export default function Track() {
       </group>
 
       {/* Lighting along the track */}
-      {Array.from({ length: 6 }).map((_, i) => {
+      {Array.from({ length: 12 }).map((_, i) => {
         const zPos = -i * 20;
-        const yPos = getTrackHeight(zPos);
+        const yPos = getTrackHeight(zPos, 2); // Use middle lane for light positioning
         return (
           <pointLight
             key={`light-${i}`}

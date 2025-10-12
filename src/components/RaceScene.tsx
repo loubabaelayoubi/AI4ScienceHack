@@ -11,8 +11,8 @@ interface RaceSceneProps {
   onLeaderboardUpdate: (entries: LeaderboardEntry[]) => void;
 }
 
-// Race duration: 20 seconds
-const RACE_DURATION = 20;
+// Race duration: 15 seconds (faster race)
+const RACE_DURATION = 15;
 
 export default function RaceScene({
   materials,

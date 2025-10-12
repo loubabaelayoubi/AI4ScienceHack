@@ -17,6 +17,7 @@ interface MarbleProps {
 
 export default function Marble({
   color,
+  laneIndex,
   laneXPosition,
   speed,
   onPositionUpdate,
@@ -44,8 +45,8 @@ export default function Marble({
     const distance = speed * elapsedTime;
     const zPosition = 5 - distance; // Start at z=5, move in negative z direction
     
-    // Follow the track height (roller coaster effect)
-    const yPosition = getTrackHeight(zPosition) + 0.5; // 0.5 offset to sit on track
+    // Follow the track height (roller coaster effect) - each lane has different hills
+    const yPosition = getTrackHeight(zPosition, laneIndex) + 0.5; // 0.5 offset to sit on track
     
     const newPos: [number, number, number] = [laneXPosition, yPosition, zPosition];
     setPosition(newPos);
